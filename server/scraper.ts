@@ -1,243 +1,363 @@
 import * as cheerio from "cheerio";
 
-const FEED_URL =
-  "https://lister.maskinbladet.dk/eksterne/extListe_3.php?c_GUID=509b402d-8036-4e33-b966-006764ee4ab4&color=F7E00E&styleVer=std&CAT=_all_";
+const BASE_URL = "https://impetu-webshop.dk";
+const IMAGE_CDN = "https://shop86014.sfstatic.io";
 
-interface Machine {
-  id: number;
-  ad_id: number;
-  sku: number;
-  company_id: string;
+// ── Interfaces ──
+
+export interface Product {
+  id: string;
   title: string;
-  model: string;
-  brand: string;
-  year: string;
-  price: string;
+  sku: string;
+  price: number;
   currency: string;
-  url: string;
-  pictures: { url: string; date: string }[];
-  category: { id: string; tid: string; name: string }[];
+  image: string;
+  images: string[];
+  category: string;
+  categorySlug: string;
   description: string;
-  contact: string;
-  address: string;
-  extra_parameters: Record<string, { name: string; value: string }>;
-  printUrl: string;
+  variants?: { label: string; options: string[] }[];
+  url: string;
+}
+
+export interface Category {
+  id: number;
+  slug: string;
+  name: string;
+  image: string;
+  count: number;
+  url: string;
+  parentId: number | null;
+}
+
+interface RawCategory {
+  id: number;
+  slug: string;
+  name: string;
+  parentId: number | null;
 }
 
 // ── Cache ──
-let cachedMachines: Machine[] | null = null;
+
+let cachedProducts: Product[] | null = null;
+let cachedCategories: Category[] | null = null;
 let cacheTimestamp = 0;
 const CACHE_TTL = 10 * 60 * 1000;
 let isRefreshing = false;
+let refreshPromise: Promise<void> | null = null;
+
+// ── Helpers ──
 
 async function fetchPage(url: string): Promise<string> {
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (compatible; ImpectoBot/1.0; +https://www.iem.dk)",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    },
+  });
   if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.statusText}`);
   return res.text();
 }
 
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/æ/g, "ae")
-    .replace(/ø/g, "oe")
-    .replace(/å/g, "aa")
-    .replace(/ü/g, "u")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-function parseListPage(html: string): Machine[] {
-  const $ = cheerio.load(html);
-  const machines: Machine[] = [];
-  let machineId = 1;
-
-  // Top-level categories are <h5> elements like "Entreprenørmaskiner"
-  // Under each category, subcategory groups are in .elementGuid
-  // Each machine is a .container-fluid.bg-custom inside .sublinks
-
-  let topCategory = "";
-
-  // Walk through the DOM in order
-  $("h5, .bg-custom").each((_, el) => {
-    const $el = $(el);
-
-    if ((el as cheerio.TagElement).name === "h5") {
-      topCategory = $el.text().trim();
-      return;
-    }
-
-    // This is a machine entry (.bg-custom)
-    // Find subcategory from the parent .elementGuid's .list-group-item
-    let subCategory = "";
-    const parentElement = $el.closest(".elementGuid");
-    if (parentElement.length) {
-      subCategory = parentElement.find(".list-group-item").first().text().trim();
-    }
-
-    const categoryName = subCategory || topCategory || "Andet";
-
-    // Extract image
-    const img = $el.find("img").first();
-    const imgSrc = img.attr("src") || "";
-    // Request higher resolution thumbnail (800x600 instead of 200x150)
-    const fullImg = imgSrc.replace(/\?w=\d+&h=\d+/, "?w=800&h=600");
-
-    // Extract detail link
-    const detailLink = $el.find('a.btn').attr("href") || $el.find('a[href*="extDetail"]').first().attr("href") || "";
-
-    // Extract table data
-    const tbody = $el.find("tbody tr").first();
-    const tds = tbody.find("td");
-    const brand = $(tds[0]).text().trim();
-    const model = $(tds[1]).text().trim();
-    const year = $(tds[2]).text().trim();
-    const rawPrice = $(tds[3]).text().trim();
-
-    // Clean price: "65.000,00" → "65000"
-    const cleanPrice = rawPrice.replace(/\./g, "").replace(/,\d+$/, "");
-
-    // Extract description
-    let description = "";
-    $el.find("p").each((_, p) => {
-      const text = $(p).text().trim();
-      if (text.startsWith("Info:")) {
-        description = text.replace(/^Info:\s*/, "");
-      }
-    });
-
-    const title = `${brand} ${model}`.trim();
-    if (!title || title.length < 2) return;
-
-    const catSlug = slugify(categoryName);
-
-    machines.push({
-      id: machineId,
-      ad_id: machineId,
-      sku: machineId,
-      company_id: "iem",
-      title,
-      model: model || title,
-      brand,
-      year,
-      price: cleanPrice || "0",
-      currency: "DKK",
-      url: detailLink,
-      pictures: fullImg ? [{ url: fullImg, date: "" }] : [],
-      category: [
-        { id: slugify(topCategory || "andet"), tid: slugify(topCategory || "andet"), name: topCategory || "Andet" },
-        ...(subCategory && subCategory !== topCategory
-          ? [{ id: catSlug, tid: catSlug, name: subCategory }]
-          : []),
-      ],
-      description,
-      contact: "Peter Holm",
-      address: "Vesterbro 73, DK-8970 Havndal",
-      extra_parameters: {},
-      printUrl: "",
-    });
-    machineId++;
+async function fetchJSON<T>(url: string): Promise<T> {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (compatible; ImpectoBot/1.0; +https://www.iem.dk)",
+      Accept: "application/json",
+    },
   });
-
-  return machines;
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.statusText}`);
+  return res.json() as Promise<T>;
 }
 
-async function enrichWithDetails(machine: Machine): Promise<Machine> {
-  if (!machine.url || !machine.url.includes("extDetail")) return machine;
-  try {
-    const html = await fetchPage(machine.url);
-    const $ = cheerio.load(html);
+function parsePrice(text: string): number {
+  const cleaned = text
+    .replace(/[^0-9.,]/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
+  return parseFloat(cleaned) || 0;
+}
 
-    const pictures: { url: string; date: string }[] = [];
-    $("img").each((_, el) => {
-      const src = $(el).attr("src") || "";
-      if (src.includes("maskinbladet.dk/maskiner/images") || src.includes("maskinbasen.dk")) {
-        // Use high-res version: request 1200px wide
-        const baseSrc = src.replace(/\?w=\d+&h=\d+/, "");
-        const hiRes = baseSrc + "?w=1200&h=900";
-        if (!pictures.some((p) => p.url === hiRes)) {
-          pictures.push({ url: hiRes, date: "" });
+function resolveImageUrl(path: string): string {
+  if (!path) return "";
+  if (path.startsWith("http")) return path;
+  return `${IMAGE_CDN}${path}`;
+}
+
+function makeHighResImage(thumbPath: string): string {
+  // Thumbnails use patterns like .w293.h293.backdrop.jpg
+  // Replace with larger dimensions for high-res
+  return thumbPath.replace(/\.w\d+\.h\d+\./, ".w800.h800.");
+}
+
+// ── Category parsing ──
+
+function parseCategoriesFromHTML(html: string): RawCategory[] {
+  const $ = cheerio.load(html);
+  const categories: RawCategory[] = [];
+  const seen = new Set<number>();
+
+  // The sidebar has a nested <ul> with category links
+  // Structure: aside ul > li > a[href="/shop/{id}-{slug}/"]
+  //                         > ul > li > a (subcategories)
+  $('aside a[href*="/shop/"], .aside-categories a[href*="/shop/"]').each(
+    (_, el) => {
+      const $a = $(el);
+      const href = $a.attr("href") || "";
+      const match = href.match(/\/shop\/(\d+)-([^/]+)/);
+      if (!match) return;
+
+      const id = parseInt(match[1], 10);
+      if (seen.has(id)) return;
+      seen.add(id);
+
+      const name = $a.text().trim();
+
+      // Determine parent: walk up to parent <li>, then its parent <ul>, then its parent <li>
+      const li = $a.closest("li");
+      const parentLi = li.parent().closest("li");
+      let parentId: number | null = null;
+      if (parentLi.length) {
+        const parentLink = parentLi
+          .children('a[href*="/shop/"]')
+          .first();
+        const parentMatch = (parentLink.attr("href") || "").match(
+          /\/shop\/(\d+)-/,
+        );
+        if (parentMatch) {
+          parentId = parseInt(parentMatch[1], 10);
         }
       }
-    });
-    if (pictures.length > 0) machine.pictures = pictures;
 
-    // Extract print URL for PDF spec sheet
-    const printLink = $("a[href*='extPrint']").attr("href") || "";
-    if (printLink) {
-      const base = new URL(machine.url);
-      machine.printUrl = printLink.startsWith("http") ? printLink : `${base.origin}${printLink.startsWith("/") ? "" : "/eksterne/"}${printLink}`;
-    }
-  } catch {
-    // Ignore
-  }
-  return machine;
+      categories.push({ id, slug: match[2], name, parentId });
+    },
+  );
+
+  return categories;
 }
 
+// ── Product API types ──
+
+interface ShopProduct {
+  Id: number;
+  Title: string;
+  ItemNumber: string;
+  CategoryId: number;
+  CategoryTitle: string;
+  Handle: string;
+  Soldout: boolean;
+  Images: string[];
+  Prices: {
+    Amount: number;
+    PriceMin: number;
+    PriceMax: number;
+    PriceMinWithoutVat: number;
+  }[];
+  Type: string;
+  VariantDisplayMode: string;
+  VariantTypes?: { Id: number; Title: string; ProductId: number }[];
+  Description?: string | null;
+  DescriptionList?: string | null;
+}
+
+interface ProductListResponse {
+  amount: number;
+  productIds: number[];
+  products: ShopProduct[];
+}
+
+// ── Scraping logic ──
+
+async function fetchProductsForCategory(
+  categoryId: number,
+): Promise<ShopProduct[]> {
+  try {
+    // limit=0 means "show all"
+    const url = `${BASE_URL}/json/products?currencyIso=DKK&field=categoryId&filter=%7B%7D&id=${categoryId}&limit=0&orderBy=Sorting,-Sold&page=1`;
+    const data = await fetchJSON<ProductListResponse>(url);
+    return data.products || [];
+  } catch (err) {
+    console.error(
+      `[scraper] Failed to fetch products for category ${categoryId}:`,
+      err,
+    );
+    return [];
+  }
+}
+
+function shopProductToProduct(
+  p: ShopProduct,
+  categoryName: string,
+  categorySlug: string,
+): Product {
+  const price =
+    p.Prices?.[0]?.PriceMinWithoutVat ?? p.Prices?.[0]?.PriceMin ?? 0;
+
+  const images = (p.Images || []).map((img) =>
+    resolveImageUrl(makeHighResImage(img)),
+  );
+  const mainImage = images[0] || "";
+
+  const variants: { label: string; options: string[] }[] | undefined =
+    p.VariantTypes && p.VariantTypes.length > 0
+      ? p.VariantTypes.map((vt) => ({
+          label: vt.Title.trim(),
+          options: [], // Options require per-variant API calls; label is sufficient
+        }))
+      : undefined;
+
+  return {
+    id: String(p.Id),
+    title: p.Title || "",
+    sku: p.ItemNumber || "",
+    price,
+    currency: "DKK",
+    image: mainImage,
+    images,
+    category: categoryName,
+    categorySlug,
+    description: p.Description || "",
+    variants,
+    url: p.Handle ? `${BASE_URL}${p.Handle}` : "",
+  };
+}
+
+// ── Refresh cache ──
+
 async function refreshCache(): Promise<void> {
-  if (isRefreshing) return;
+  if (isRefreshing) return refreshPromise ?? undefined;
   isRefreshing = true;
 
+  refreshPromise = (async () => {
+
   try {
-    console.log("[scraper] Fetching machine list from Maskinbladet...");
-    const html = await fetchPage(FEED_URL);
-    const machines = parseListPage(html);
+    console.log("[scraper] Fetching categories from impetu-webshop.dk...");
+    const homepageHtml = await fetchPage(BASE_URL);
+    const rawCategories = parseCategoriesFromHTML(homepageHtml);
+    console.log(`[scraper] Found ${rawCategories.length} categories in nav`);
 
-    cachedMachines = machines;
-    cacheTimestamp = Date.now();
-    console.log(`[scraper] Quick cache ready: ${machines.length} machines`);
+    // Identify leaf categories (no children) — only those have products
+    const parentIds = new Set(
+      rawCategories.filter((c) => c.parentId !== null).map((c) => c.parentId!),
+    );
+    const leafCategories = rawCategories.filter((c) => !parentIds.has(c.id));
+    console.log(
+      `[scraper] ${leafCategories.length} leaf categories to scrape`,
+    );
 
-    // Enrich with detail pages
-    const BATCH_SIZE = 10;
-    for (let i = 0; i < machines.length; i += BATCH_SIZE) {
-      const batch = machines.slice(i, i + BATCH_SIZE);
-      await Promise.all(batch.map((m) => enrichWithDetails(m)));
+    // Fetch products from all leaf categories in parallel batches
+    const allProducts: Product[] = [];
+    const categoryProductCounts = new Map<number, number>();
+    const BATCH_SIZE = 5;
+
+    for (let i = 0; i < leafCategories.length; i += BATCH_SIZE) {
+      const batch = leafCategories.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(
+        batch.map(async (cat) => {
+          const products = await fetchProductsForCategory(cat.id);
+          return { cat, products };
+        }),
+      );
+
+      for (const { cat, products } of results) {
+        categoryProductCounts.set(cat.id, products.length);
+        for (const p of products) {
+          allProducts.push(
+            shopProductToProduct(p, cat.name, cat.slug),
+          );
+        }
+      }
     }
 
-    cachedMachines = machines;
+    // Build category list with product counts and images
+    const categories: Category[] = rawCategories.map((cat) => {
+      // Count: for parent categories, sum children; for leaf, use direct count
+      let count = categoryProductCounts.get(cat.id) || 0;
+      if (parentIds.has(cat.id)) {
+        count = rawCategories
+          .filter((c) => c.parentId === cat.id)
+          .reduce((sum, c) => sum + (categoryProductCounts.get(c.id) || 0), 0);
+      }
+
+      // Get first product image for this category as the category image
+      const firstProduct = allProducts.find(
+        (p) => p.categorySlug === cat.slug,
+      );
+      const image = firstProduct?.image || "";
+
+      return {
+        id: cat.id,
+        slug: cat.slug,
+        name: cat.name,
+        image,
+        count,
+        url: `${BASE_URL}/shop/${cat.id}-${cat.slug}/`,
+        parentId: cat.parentId,
+      };
+    });
+
+    cachedProducts = allProducts;
+    cachedCategories = categories;
     cacheTimestamp = Date.now();
-    console.log(`[scraper] Full cache ready: ${machines.length} machines (with details)`);
+    console.log(
+      `[scraper] Cache ready: ${allProducts.length} products across ${leafCategories.length} categories`,
+    );
   } catch (err) {
     console.error("[scraper] Refresh failed:", err);
   } finally {
     isRefreshing = false;
+    refreshPromise = null;
   }
+  })();
+
+  return refreshPromise;
 }
 
+// Start initial cache refresh
 refreshCache();
 
+// Refresh cache periodically
 setInterval(() => {
   const age = Date.now() - cacheTimestamp;
   if (age > CACHE_TTL - 2 * 60 * 1000) refreshCache();
 }, 2 * 60 * 1000);
 
-export async function fetchAllMachines(): Promise<Machine[]> {
-  if (cachedMachines) {
+// ── Exports ──
+
+export async function fetchAllProducts(): Promise<Product[]> {
+  if (cachedProducts) {
     if (Date.now() - cacheTimestamp > CACHE_TTL) refreshCache();
-    return cachedMachines;
+    return cachedProducts;
   }
   await refreshCache();
-  return cachedMachines || [];
+  return cachedProducts || [];
 }
 
-export async function fetchMachineById(id: number): Promise<Machine | undefined> {
-  const machines = await fetchAllMachines();
-  return machines.find((m) => m.id === id);
+export async function fetchProductById(
+  id: string,
+): Promise<Product | undefined> {
+  const products = await fetchAllProducts();
+  return products.find((p) => p.id === id);
 }
 
-export async function fetchCategories(): Promise<{ slug: string; name: string; count: number }[]> {
-  const machines = await fetchAllMachines();
-  const catMap = new Map<string, { name: string; count: number }>();
-  machines.forEach((m) => {
-    // Use top-level category (first in array)
-    const cat = m.category[0];
-    if (cat) {
-      const existing = catMap.get(cat.id);
-      if (existing) existing.count++;
-      else catMap.set(cat.id, { name: cat.name, count: 1 });
-    }
-  });
-  return Array.from(catMap.entries())
-    .map(([slug, { name, count }]) => ({ slug, name, count }))
-    .sort((a, b) => b.count - a.count);
+export async function fetchCategories(): Promise<Category[]> {
+  if (cachedCategories) {
+    if (Date.now() - cacheTimestamp > CACHE_TTL) refreshCache();
+    return cachedCategories;
+  }
+  await refreshCache();
+  return cachedCategories || [];
+}
+
+// Re-export old names for backward compatibility with routes.ts
+export async function fetchAllMachines(): Promise<Product[]> {
+  return fetchAllProducts();
+}
+
+export async function fetchMachineById(
+  id: number,
+): Promise<Product | undefined> {
+  return fetchProductById(String(id));
 }
