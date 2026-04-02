@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { fetchAllProducts, fetchProductById, fetchCategories } from "./scraper";
+import { fetchAllProducts, fetchProductById, fetchCategories } from "./data-source";
 
 export async function registerRoutes(
   httpServer: Server,

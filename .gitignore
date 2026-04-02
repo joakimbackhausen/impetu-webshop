@@ -1,3 +1,10 @@
 node_modules/
 dist/
 .env
+
+# Strapi CMS
+cms/.tmp/
+cms/.cache/
+cms/build/
+cms/node_modules/
+cms/.env
