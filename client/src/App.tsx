@@ -7,16 +7,17 @@ import { CartProvider } from "@/contexts/CartContext";
 import Home from "@/pages/Home";
 import Machines from "@/pages/Machines";
 import MachineDetail from "@/pages/MachineDetail";
-import SpareParts from "@/pages/SpareParts";
+import About from "@/pages/About";
+import Contact from "@/pages/Contact";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/shop/:kategori?" component={Machines} />
-      <Route path="/maskiner/:kategori?" component={Machines} />
-      <Route path="/maskine/:id" component={MachineDetail} />
-      <Route path="/reservedele/:kategori?" component={SpareParts} />
+      <Route path="/produkt/:id" component={MachineDetail} />
+      <Route path="/om-os" component={About} />
+      <Route path="/kontakt" component={Contact} />
       <Route component={Home} />
     </Switch>
   );

@@ -1,46 +1,34 @@
 import { useEffect } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, Truck, Tractor, CreditCard, Warehouse, Phone } from 'lucide-react';
+import { ArrowRight, Phone, Wrench, ShoppingCart } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 const stats = [
-  { value: '15+', label: 'Års erfaring' },
-  { value: '120+', label: 'Maskiner på lager' },
-  { value: '2009', label: 'Grundlagt' },
-  { value: '100%', label: 'Finansiering muligt' },
+  { value: '10+', label: 'Års erfaring' },
+  { value: '500+', label: 'Produkter' },
+  { value: '2015', label: 'Grundlagt' },
+  { value: '100%', label: 'Kvalitetsprodukter' },
 ];
 
 const ctaCards = [
   {
-    title: 'Maskiner på lager',
-    description: 'Se vores udvalg af brugte entreprenørmaskiner',
-    href: '/maskiner',
-    icon: Warehouse,
+    title: 'Udstyr & tilbeh\u00f8r',
+    description: 'Se vores udvalg af udstyr til gravemaskiner, minilæssere m.m.',
+    href: '/shop',
+    icon: ShoppingCart,
   },
   {
-    title: 'Solis Traktor',
-    description: 'Vi er autoriseret Solis traktor forhandler',
-    href: '/solis-traktor',
-    icon: Tractor,
-  },
-  {
-    title: 'Trailer',
-    description: 'Variant og Ifor Williams maskintrailere',
-    href: '/trailer',
-    icon: Truck,
-  },
-  {
-    title: 'Finansiering',
-    description: 'Leasing og finansiering i samarbejde med Spar Nord',
-    href: '/finansiering',
-    icon: CreditCard,
+    title: 'Service & support',
+    description: 'Vi hj\u00e6lper dig med at finde det rette udstyr',
+    href: '/kontakt',
+    icon: Wrench,
   },
 ];
 
 export default function About() {
   useEffect(() => {
-    document.title = 'Om os - CR Maskiner | 15+ års erfaring med entreprenørmaskiner';
+    document.title = 'Om os - Impetu ApS | Udstyr til gravemaskiner & minilæssere';
   }, []);
 
   return (
@@ -52,23 +40,23 @@ export default function About() {
         <section className="relative h-[70vh] min-h-[450px] overflow-hidden">
           <img
             src="/hero-drone.jpg"
-            alt="CR Maskiner plads"
+            alt="Impetu ApS"
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#1a2332]/90 via-[#1a2332]/70 to-[#1a2332]/40" />
 
           <div className="relative h-full flex flex-col justify-center max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
             <p className="text-sm uppercase tracking-widest text-white/50 font-semibold mb-3">
-              Siden 2009
+              Siden 2015
             </p>
             <h1
               className="font-display font-bold text-4xl sm:text-5xl lg:text-6xl text-white leading-[1.1] tracking-tight"
               data-testid="text-page-title"
             >
-              Om CR Maskiner
+              Om Impetu ApS
             </h1>
             <p className="mt-4 text-lg text-white/70 max-w-xl">
-              Din professionelle partner inden for handel med entreprenørmaskiner.
+              Din specialist i udstyr og tilbeh\u00f8r til gravemaskiner, minilæssere og meget mere.
             </p>
           </div>
         </section>
@@ -89,14 +77,14 @@ export default function About() {
           </div>
         </section>
 
-        {/* Content — two column like Kapema's "Mød teamet" */}
+        {/* Content */}
         <section className="py-20 lg:py-28">
           <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
             <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
               <div className="aspect-[4/3] rounded-lg overflow-hidden shadow-lg">
                 <img
                   src="/hero-drone.jpg"
-                  alt="CR Maskiner set fra luften"
+                  alt="Impetu ApS"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -105,38 +93,32 @@ export default function About() {
                   Hvem er vi
                 </p>
                 <h2 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-6">
-                  Mere end 15 års erfaring med maskiner
+                  Kvalitetsudstyr til professionelle
                 </h2>
                 <div className="space-y-4 text-muted-foreground text-lg leading-relaxed">
                   <p>
-                    Vi har mere end 15 års erfaring i salg af nye &amp; brugte entreprenørmaskiner.
+                    Impetu ApS leverer udstyr og tilbeh\u00f8r til gravemaskiner, minilæssere og andre maskiner i entrepren\u00f8rbranchen.
                   </p>
                   <p>
-                    Vi har altid over 120 maskiner på lager. Ring for fremvisning, da vi ikke har faste
-                    åbningstider.
+                    Vi har fokus p\u00e5 kvalitetsprodukter til konkurrencedygtige priser, s\u00e5 du altid kan finde det rette v\u00e6rkt\u00f8j til opgaven.
                   </p>
                   <p>
-                    Udover brugte maskiner er vi også forhandler af Solis traktorer, samt Variant og Ifor
-                    Williams maskintrailere.
-                  </p>
-                  <p>
-                    Vi tilbyder finansiering og leasing på alle vores maskiner i samarbejde med Spar Nord
-                    Leasing.
+                    Kontakt os for r\u00e5dgivning og vejledning - vi hj\u00e6lper dig gerne med at finde den rette l\u00f8sning.
                   </p>
                 </div>
                 <div className="mt-8 flex flex-wrap gap-4">
                   <Link
                     href="/kontakt"
-                    className="inline-flex items-center gap-2 bg-[#1a1a1a] text-white px-6 py-3 rounded font-semibold hover:bg-black transition-all"
+                    className="inline-flex items-center gap-2 bg-[#E30613] text-white px-6 py-3 rounded font-semibold hover:bg-[#C00511] transition-all"
                   >
                     <Phone className="w-4 h-4" />
                     Kontakt os
                   </Link>
                   <Link
-                    href="/maskiner"
+                    href="/shop"
                     className="inline-flex items-center gap-2 border border-gray-300 text-foreground px-6 py-3 rounded font-semibold hover:bg-gray-50 transition-all"
                   >
-                    Se maskiner
+                    Se produkter
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
@@ -157,14 +139,14 @@ export default function About() {
               </h2>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
               {ctaCards.map((card) => (
                 <Link
                   key={card.href}
                   href={card.href}
-                  className="group bg-white rounded-lg border border-gray-100 p-6 hover:shadow-lg hover:border-accent/30 transition-all duration-200"
+                  className="group bg-white rounded-lg border border-gray-100 p-6 hover:shadow-lg hover:border-[#E30613]/30 transition-all duration-200"
                 >
-                  <div className="w-12 h-12 bg-navy/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-[#1a1a1a] group-hover:text-white transition-colors">
+                  <div className="w-12 h-12 bg-navy/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-[#E30613] group-hover:text-white transition-colors">
                     <card.icon className="w-6 h-6 text-navy group-hover:text-white transition-colors" />
                   </div>
                   <h3 className="font-bold text-foreground mb-1">{card.title}</h3>
