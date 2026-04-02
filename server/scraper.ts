@@ -86,14 +86,14 @@ function resolveImageUrl(path: string): string {
   return `${IMAGE_CDN}${path}`;
 }
 
-function proxyUrl(url: string): string {
-  if (!url) return "";
-  return `/api/image-proxy?url=${encodeURIComponent(url)}`;
+function makeThumbnail(thumbPath: string): string {
+  // Use the existing w293 thumbnails for fast loading on listings
+  // These are pre-generated on the CDN and load quickly
+  return thumbPath; // already in _thumbs/xxx.w293.h293.fill.jpg format
 }
 
-function makeHighResImage(thumbPath: string): string {
-  // Thumbnails use patterns like _thumbs/file.w293.h293.fill.jpg
-  // Convert to full-size by removing _thumbs/ and dimension suffixes
+function makeFullSize(thumbPath: string): string {
+  // Full-size images for product detail gallery
   return thumbPath
     .replace("/_thumbs/", "/")
     .replace(/\.w\d+\.h\d+\.\w+\.jpg/, ".jpg");
@@ -202,10 +202,14 @@ function shopProductToProduct(
   const price =
     p.Prices?.[0]?.PriceMinWithoutVat ?? p.Prices?.[0]?.PriceMin ?? 0;
 
-  const images = (p.Images || []).map((img) =>
-    proxyUrl(resolveImageUrl(makeHighResImage(img))),
+  // Thumbnail for listings (fast CDN), full-size for detail gallery
+  const thumbnails = (p.Images || []).map((img) =>
+    resolveImageUrl(makeThumbnail(img)),
   );
-  const mainImage = images[0] || "";
+  const fullImages = (p.Images || []).map((img) =>
+    resolveImageUrl(makeFullSize(img)),
+  );
+  const mainImage = thumbnails[0] || "";
 
   const variants: { label: string; options: string[] }[] | undefined =
     p.VariantTypes && p.VariantTypes.length > 0
@@ -222,7 +226,7 @@ function shopProductToProduct(
     price,
     currency: "DKK",
     image: mainImage,
-    images,
+    images: fullImages,
     category: categoryName,
     categorySlug,
     description: p.Description || "",
