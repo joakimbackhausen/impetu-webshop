@@ -1,23 +1,37 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
-import { Loader2, ArrowRight, Phone, ChevronRight, ArrowUpRight } from 'lucide-react';
+import { Loader2, ArrowRight, Phone, ChevronRight, ArrowUpRight, ShoppingCart } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import SmartImage from '@/components/SmartImage';
-import { machineSlug } from '@/lib/machineSlug';
+import { useCart } from '@/contexts/CartContext';
 
-interface Machine {
-  id: number; title: string; model: string; brand: string; year: string;
-  price: string; currency: string; url: string;
-  pictures: { url: string; date: string }[];
-  category: { id: string; name: string }[];
+interface Product {
+  id: number;
+  title: string;
+  sku: string;
+  price: number;
+  currency: string;
+  image: string;
+  images: string[];
+  category: string;
+  categorySlug: string;
   description: string;
+  url: string;
 }
 
-function formatPrice(price: string): string {
-  const num = parseInt(price, 10);
-  if (isNaN(num) || num === 0) return 'Ring for pris';
-  return num.toLocaleString('da-DK') + ' kr';
+interface Category {
+  id: number;
+  slug: string;
+  name: string;
+  image: string;
+  count: number;
+  url: string;
+  parentId: number | null;
+}
+
+function formatPrice(price: number): string {
+  return price.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function Reveal({ children, className = '', delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
@@ -36,27 +50,33 @@ function Reveal({ children, className = '', delay = 0 }: { children: React.React
 }
 
 export default function Home() {
-  const [machines, setMachines] = useState<Machine[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const { addItem } = useCart();
 
-  useEffect(() => { document.title = 'Ib E. Mortensen A/S — Maskinhandler siden 1967'; }, []);
+  useEffect(() => { document.title = 'Impetu ApS — Redskaber til gravemaskiner, minilæssere og mere'; }, []);
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/machines');
-        const data = await res.json();
-        if (Array.isArray(data)) setMachines([...data].sort((a, b) => b.id - a.id));
+        const [prodRes, catRes] = await Promise.all([
+          fetch('/api/products'),
+          fetch('/api/categories'),
+        ]);
+        const prodData = await prodRes.json();
+        const catData = await catRes.json();
+        if (Array.isArray(prodData)) setProducts(prodData);
+        if (Array.isArray(catData)) setCategories(catData);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     })();
   }, []);
 
-  const heroCategories = [
-    { title: 'Entreprenørmaskiner', desc: 'Minigravere, hjullæssere og meget mere', image: '/images/minigraver.jpg', href: '/maskiner/entreprenoermaskiner' },
-    { title: 'Brugte maskiner', desc: 'Over 50 maskiner på lager — klar til levering', image: machines[0]?.pictures?.[0]?.url || '/images/hero.jpg', href: '/maskiner' },
-    { title: 'Reservedele & tilbehør', desc: 'Originale og universelle dele — levering 1-2 dage', image: '/images/hero.jpg', href: '/reservedele' },
-  ];
+  const topCategories = categories
+    .filter((c) => c.parentId === null)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -69,19 +89,21 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/15" />
 
           <div className="relative z-10 text-center max-w-4xl mx-auto px-6 pt-[100px] pb-32">
-            <p className="text-[#FFF100] text-[14px] font-medium tracking-[0.25em] uppercase mb-6 animate-fade-in">
-              Din maskinhandler i Kastbjerg
+            <p className="text-[#E30613] text-[14px] font-medium tracking-[0.25em] uppercase mb-6 animate-fade-in">
+              Impetu ApS — Tjele
             </p>
-            <h1 className="text-white text-[48px] sm:text-[64px] lg:text-[80px] font-bold leading-[1.05] mb-8 animate-fade-in-up">
-              Nye & brugte
-              <br />kvalitetsmaskiner
+            <h1 className="text-white text-[48px] sm:text-[64px] lg:text-[80px] font-bold leading-[1.05] mb-4 animate-fade-in-up">
+              Redskaber til dit behov
             </h1>
+            <p className="text-white/60 text-[18px] max-w-xl mx-auto mb-8 animate-fade-in-up">
+              Kvalitetsredskaber til gravemaskiner, minilæssere og meget mere
+            </p>
             <div className="flex flex-wrap justify-center gap-3 animate-fade-in-up-delay">
-              <Link href="/maskiner"
-                className="group inline-flex items-center gap-2.5 bg-[#1B6B4A] text-white text-[16px] font-semibold px-10 py-4.5 rounded-lg hover:bg-[#155d3f] transition-all duration-300 shadow-[0_4px_20px_rgba(27,107,74,0.3)]">
-                Se maskiner på lager <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1 transition-transform duration-300" />
+              <Link href="/shop"
+                className="group inline-flex items-center gap-2.5 bg-[#E30613] text-white text-[16px] font-semibold px-10 py-4.5 rounded-lg hover:bg-[#C00511] transition-all duration-300 shadow-[0_4px_20px_rgba(227,6,19,0.3)]">
+                Se produkter <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1 transition-transform duration-300" />
               </Link>
-              <a href="tel:+4586470388"
+              <a href="tel:+4521479746"
                 className="inline-flex items-center gap-2.5 bg-white/[0.08] backdrop-blur-md text-white text-[16px] font-semibold px-10 py-4.5 rounded-lg border border-white/[0.15] hover:bg-white/[0.15] transition-all duration-300">
                 <Phone className="w-4.5 h-4.5" /> Ring til os
               </a>
@@ -96,20 +118,23 @@ export default function Home() {
         <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
           <Reveal>
             <div className="mb-10">
-              <p className="text-[#1B6B4A] text-[13px] font-semibold tracking-[0.2em] uppercase mb-2">Kategorier</p>
-              <h2 className="text-[32px] lg:text-[40px] font-bold text-[#1a1a1a]">Udforsk vores sortiment</h2>
+              <p className="text-[#E30613] text-[13px] font-semibold tracking-[0.2em] uppercase mb-2">Kategorier</p>
+              <h2 className="text-[32px] lg:text-[40px] font-bold text-[#1a1a1a]">Shop efter kategori</h2>
             </div>
           </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {heroCategories.map((cat, i) => (
-              <Reveal key={cat.title} delay={i * 100}>
-                <Link href={cat.href} className="group relative aspect-[16/11] rounded-xl overflow-hidden block">
-                  <img src={cat.image} alt={cat.title} className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-[800ms] ease-out" />
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${topCategories.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-5`}>
+            {topCategories.map((cat, i) => (
+              <Reveal key={cat.id} delay={i * 100}>
+                <Link href={`/shop?kategori=${cat.slug}`} className="group relative aspect-[16/11] rounded-xl overflow-hidden block">
+                  {cat.image ? (
+                    <SmartImage src={cat.image} alt={cat.name} className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-[800ms] ease-out" />
+                  ) : (
+                    <div className="w-full h-full bg-gray-200" />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent group-hover:from-black/85 transition-all duration-500" />
                   <div className="absolute bottom-0 left-0 right-0 p-6">
-                    <p className="text-white/40 text-[12px] font-medium tracking-[0.15em] uppercase mb-2">Kategori</p>
-                    <p className="text-white font-bold text-[24px] leading-tight mb-1">{cat.title}</p>
-                    <p className="text-white/40 text-[14px]">{cat.desc}</p>
+                    <p className="text-white/40 text-[12px] font-medium tracking-[0.15em] uppercase mb-2">{cat.count} produkter</p>
+                    <p className="text-white font-bold text-[24px] leading-tight mb-1">{cat.name}</p>
                   </div>
                   <div className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-300">
                     <ArrowUpRight className="w-4.5 h-4.5 text-white" />
@@ -121,16 +146,16 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══ SENESTE MASKINER ═══ */}
+      {/* ═══ POPULÆRE PRODUKTER ═══ */}
       <section className="py-20 lg:py-28 bg-[#F5F5F3]">
         <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
           <Reveal>
             <div className="flex items-end justify-between mb-10">
               <div>
-                <p className="text-[#1B6B4A] text-[13px] font-semibold tracking-[0.2em] uppercase mb-2">På lager nu</p>
-                <h2 className="text-[32px] lg:text-[40px] font-bold text-[#1a1a1a]">Seneste maskiner</h2>
+                <p className="text-[#E30613] text-[13px] font-semibold tracking-[0.2em] uppercase mb-2">Udvalgte</p>
+                <h2 className="text-[32px] lg:text-[40px] font-bold text-[#1a1a1a]">Populære produkter</h2>
               </div>
-              <Link href="/maskiner" className="text-[15px] font-medium text-[#1B6B4A] hover:text-[#155d3f] flex items-center gap-1.5 transition-colors group">
+              <Link href="/shop" className="text-[15px] font-medium text-[#E30613] hover:text-[#C00511] flex items-center gap-1.5 transition-colors group">
                 Se alle <ChevronRight className="w-4.5 h-4.5 group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
@@ -139,30 +164,46 @@ export default function Home() {
             <div className="flex justify-center py-20"><Loader2 className="w-5 h-5 animate-spin text-gray-300" /></div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {machines.slice(0, 8).map((m, i) => (
-                <Reveal key={m.id} delay={i * 50}>
-                  <Link href={`/maskine/${machineSlug(m.id, m.title)}`} className="group block">
+              {products.slice(0, 8).map((p, i) => (
+                <Reveal key={p.id} delay={i * 50}>
+                  <div className="group block">
                     <div className="bg-white rounded-xl overflow-hidden border border-gray-100 hover:shadow-lg transition-all duration-300">
-                      <div className="aspect-[4/3] relative overflow-hidden bg-gray-100">
-                        {m.pictures?.[0]?.url ? (
-                          <SmartImage src={m.pictures[0].url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" scaleOnWhitespace="scale-125 group-hover:scale-130" />
-                        ) : <div className="w-full h-full bg-gray-100" />}
-                      </div>
+                      <Link href={`/produkt/${p.id}`}>
+                        <div className="aspect-[4/3] relative overflow-hidden bg-gray-100">
+                          {p.image ? (
+                            <SmartImage src={p.image} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                          ) : <div className="w-full h-full bg-gray-100" />}
+                        </div>
+                      </Link>
                       <div className="p-4">
-                        <p className="text-[11px] text-[#C4A800] font-semibold tracking-[0.1em] uppercase mb-1.5">{m.brand}</p>
-                        <h3 className="text-[15px] font-semibold text-[#1a1a1a] leading-snug mb-3 line-clamp-2">{m.title}</h3>
+                        <p className="text-[11px] text-[#E30613] font-semibold tracking-[0.1em] uppercase mb-1.5">{p.category}</p>
+                        <Link href={`/produkt/${p.id}`}>
+                          <h3 className="text-[15px] font-semibold text-[#1a1a1a] leading-snug mb-3 line-clamp-2 hover:text-[#E30613] transition-colors">{p.title}</h3>
+                        </Link>
                         <div className="flex items-end justify-between pt-3 border-t border-gray-100">
                           <div>
-                            <p className="text-[18px] font-bold text-[#1a1a1a] tracking-tight">{formatPrice(m.price)}</p>
-                            <p className="text-[11px] text-gray-400 mt-0.5">ekskl. moms</p>
+                            <p className="text-[18px] font-bold text-[#1a1a1a] tracking-tight">{formatPrice(p.price)} DKK</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">(ekskl. moms)</p>
                           </div>
-                          <span className="text-[13px] font-semibold text-[#1B6B4A] group-hover:text-[#145A3B] flex items-center gap-1 transition-colors">
-                            Se mere →
-                          </span>
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              addItem({
+                                id: String(p.id),
+                                title: p.title,
+                                price: p.price,
+                                image: p.image,
+                                sku: p.sku,
+                              });
+                            }}
+                            className="inline-flex items-center gap-1.5 bg-[#E30613] text-white text-[13px] font-semibold px-4 py-2 rounded-lg hover:bg-[#C00511] transition-all duration-200"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5" /> KØB
+                          </button>
                         </div>
                       </div>
                     </div>
-                  </Link>
+                  </div>
                 </Reveal>
               ))}
             </div>
@@ -175,13 +216,13 @@ export default function Home() {
         <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
           <div className="flex flex-wrap justify-center gap-16 lg:gap-32">
             {[
-              { value: `${machines.length || 57}+`, label: 'Maskiner på lager' },
-              { value: '55+', label: 'Års erfaring' },
-              { value: '100%', label: 'Finansiering muligt' },
+              { value: `${products.length || '100'}+`, label: 'Produkter i shoppen' },
+              { value: `${categories.length || '10'}+`, label: 'Kategorier' },
+              { value: '100%', label: 'Direkte levering' },
             ].map((s, i) => (
               <Reveal key={s.label} delay={i * 120}>
                 <div className="text-center">
-                  <p className="text-[#1B6B4A] text-[56px] lg:text-[72px] font-bold leading-none">{s.value}</p>
+                  <p className="text-[#E30613] text-[56px] lg:text-[72px] font-bold leading-none">{s.value}</p>
                   <p className="text-gray-400 text-[14px] font-medium mt-3 tracking-wide">{s.label}</p>
                 </div>
               </Reveal>
@@ -196,29 +237,29 @@ export default function Home() {
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <Reveal>
               <div className="aspect-[4/3] rounded-xl overflow-hidden">
-                <img src="/images/hero.jpg" alt="IEM Kastbjerg" className="w-full h-full object-cover" />
+                <img src="/images/hero.jpg" alt="Impetu ApS" className="w-full h-full object-cover" />
               </div>
             </Reveal>
             <Reveal delay={150}>
               <div>
-                <p className="text-[#1B6B4A] text-[13px] font-semibold tracking-[0.2em] uppercase mb-3">Om Ib E. Mortensen A/S</p>
+                <p className="text-[#E30613] text-[13px] font-semibold tracking-[0.2em] uppercase mb-3">Om Impetu ApS</p>
                 <h2 className="text-[32px] lg:text-[40px] font-bold text-[#1a1a1a] mb-6 leading-tight">
-                  Mere end 55 års erfaring<br />med maskiner
+                  Specialister i<br />kvalitetsredskaber
                 </h2>
                 <p className="text-[17px] text-gray-500 leading-[1.8] mb-4">
-                  Vi har altid over 50 maskiner på lager klar til omgående levering. Udover brugte maskiner er vi autoriseret forhandler af Eurocomach, Neomach og Venieri.
+                  Impetu ApS er specialister i redskaber til gravemaskiner, minilæssere, traktorer og rendegravere. Vi leverer kvalitetsredskaber direkte til dig fra vores base i Tjele.
                 </p>
                 <p className="text-[17px] text-gray-500 leading-[1.8] mb-10">
-                  Vi tilbyder finansiering og leasing på alle vores maskiner i samarbejde med Spar Nord Leasing. Ring for fremvisning.
+                  Vi har et bredt sortiment af redskaber til alle behov — fra skovle og gribere til hydrauliske hamre og roterende redskaber.
                 </p>
                 <div className="flex flex-wrap gap-3">
-                  <a href="tel:+4586470388"
-                    className="inline-flex items-center gap-2.5 bg-[#1B6B4A] text-white text-[16px] font-semibold px-8 py-4 rounded-lg hover:bg-[#155d3f] transition-all duration-300">
-                    <Phone className="w-4.5 h-4.5" /> Ring til os
-                  </a>
-                  <Link href="/maskiner"
+                  <Link href="/shop"
+                    className="inline-flex items-center gap-2.5 bg-[#E30613] text-white text-[16px] font-semibold px-8 py-4 rounded-lg hover:bg-[#C00511] transition-all duration-300">
+                    Se produkter <ArrowRight className="w-4.5 h-4.5" />
+                  </Link>
+                  <Link href="/kontakt"
                     className="inline-flex items-center gap-2.5 border border-gray-200 text-[#1a1a1a] text-[16px] font-semibold px-8 py-4 rounded-lg hover:bg-white hover:border-gray-300 transition-all duration-300">
-                    Se maskiner <ArrowRight className="w-4.5 h-4.5" />
+                    Kontakt os <ArrowRight className="w-4.5 h-4.5" />
                   </Link>
                 </div>
               </div>
@@ -233,19 +274,19 @@ export default function Home() {
         <div className="max-w-[1260px] mx-auto px-5 sm:px-6 text-center relative">
           <Reveal>
             <h2 className="text-[34px] lg:text-[48px] font-bold text-white mb-5 leading-tight">
-              Klar til at finde din næste maskine?
+              Har du brug for specialredskaber?
             </h2>
             <p className="text-white/35 text-[16px] max-w-md mx-auto mb-10 leading-relaxed">
-              Kig forbi eller ring — vi hjælper gerne med at finde den rette maskine til dig
+              Kontakt os for en uforpligtende snak om dine behov
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/maskiner"
-                className="group inline-flex items-center gap-2.5 bg-[#1B6B4A] text-white text-[16px] font-semibold px-10 py-4.5 rounded-lg hover:bg-[#155d3f] transition-all duration-300 shadow-[0_4px_20px_rgba(27,107,74,0.3)]">
-                Se maskiner <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1 transition-transform duration-300" />
+              <Link href="/shop"
+                className="group inline-flex items-center gap-2.5 bg-[#E30613] text-white text-[16px] font-semibold px-10 py-4.5 rounded-lg hover:bg-[#C00511] transition-all duration-300 shadow-[0_4px_20px_rgba(227,6,19,0.3)]">
+                Se produkter <ArrowRight className="w-4.5 h-4.5 group-hover:translate-x-1 transition-transform duration-300" />
               </Link>
-              <a href="tel:+4586470388"
+              <a href="tel:+4521479746"
                 className="inline-flex items-center gap-2.5 border border-white/10 text-white text-[16px] font-semibold px-10 py-4.5 rounded-lg hover:bg-white/[0.06] transition-all duration-300">
-                <Phone className="w-4.5 h-4.5" /> +45 86 47 03 88
+                <Phone className="w-4.5 h-4.5" /> +45 21 47 97 46
               </a>
             </div>
           </Reveal>
