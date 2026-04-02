@@ -52,7 +52,7 @@ async function fetchPage(url: string): Promise<string> {
   const res = await fetch(url, {
     headers: {
       "User-Agent":
-        "Mozilla/5.0 (compatible; ImpectoBot/1.0; +https://www.iem.dk)",
+        "Mozilla/5.0 (compatible; ImpectoBot/1.0; +https://www.impetu.dk)",
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     },
   });
@@ -64,7 +64,7 @@ async function fetchJSON<T>(url: string): Promise<T> {
   const res = await fetch(url, {
     headers: {
       "User-Agent":
-        "Mozilla/5.0 (compatible; ImpectoBot/1.0; +https://www.iem.dk)",
+        "Mozilla/5.0 (compatible; ImpectoBot/1.0; +https://www.impetu.dk)",
       Accept: "application/json",
     },
   });

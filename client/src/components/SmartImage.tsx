@@ -23,7 +23,7 @@ export default function SmartImage({ src, alt, className = '', scaleOnWhitespace
     if (checked.current) return;
     checked.current = true;
 
-    // Only check external images (feed images from maskinbladet)
+    // Only check external images (feed images from impetu-webshop)
     if (!src.startsWith('http')) {
       checkedCache.set(src, false);
       return;

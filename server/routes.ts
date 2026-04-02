@@ -80,8 +80,8 @@ export async function registerRoutes(
       // JPEG: harder to parse
 
       // Pragmatic approach: check if image is roughly square (padded images from feed often are)
-      // and if file is from maskinbladet
-      const isFeedImage = url.includes('maskinbladet') || url.includes('mascus') || url.includes('altimaskiner');
+      // and if file is from impetu-webshop feed
+      const isFeedImage = url.includes('impetu-webshop') || url.includes('mascus');
 
       if (isFeedImage) {
         // Parse image dimensions from the binary

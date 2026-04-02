@@ -1,6 +1,6 @@
-# Ib E. Mortensen A/S (IEM)
+# Impetu ApS
 
-Website for Ib E. Mortensen A/S - maskinhandler i Kastbjerg/Havndal siden 1967. Salg af nye og brugte entreprenørmaskiner, service og reservedele. Maskindata hentes fra ekstern HTML-feed.
+Website for Impetu ApS - specialist i redskaber til gravemaskiner, minilæssere og traktorer. Produktdata hentes fra impetu-webshop.dk.
 
 ## Tech Stack
 
@@ -24,13 +24,14 @@ npm run db:push      # Push Drizzle schema til database
 ```
 client/              # React frontend
   src/
-    pages/           # Sider: Home, Machines, MachineDetail
-    components/      # Header, Footer, MachineSlider + ui/ (shadcn)
+    pages/           # Sider: Home, Machines, MachineDetail, About, Contact
+    components/      # Header, Footer, SmartImage + ui/ (shadcn)
     hooks/           # use-mobile, use-toast
     lib/             # queryClient, utils
 server/              # Express backend
   index.ts           # App entry point
   routes.ts          # API endpoints
+  scraper.ts         # Produktdata scraper
   vite.ts            # Vite dev middleware
   static.ts          # Statisk filservering (prod)
   storage.ts         # In-memory storage
@@ -42,21 +43,24 @@ script/
 
 ## API
 
-- `GET /api/machines` - Scraper HTML-feed fra `https://altimaskiner.dk/feed/1066/html` (cache: 10 min)
-- `GET /api/machines/:id` - Hent enkelt maskine
+- `GET /api/products` - Scraper henter fra `impetu-webshop.dk` JSON API (cache: 10 min)
+- `GET /api/products/:id` - Hent enkelt produkt
+- `GET /api/categories` - Hent produktkategorier
 
 ## Ruter (frontend)
 
 - `/` - Forside
-- `/maskiner` - Maskinoversigt med filtrering
-- `/maskine/:id` - Maskindetaljer
+- `/shop` - Produkt-oversigt
+- `/produkt/:id` - Produktdetaljer
+- `/om-os` - Om os
+- `/kontakt` - Kontakt
 
 ## Branding
 
-- **Farver**: `#2d2d2d` (mørk grå, primær) + `#E8A000` (varm gul/orange, accent)
-- **Kontakt**: +45 86 47 03 88 / mail@iem.dk
-- **Adresse**: Vesterbro 73, DK-8970 Havndal
-- **CVR**: 42130710
+- **Farver**: `#E30613` (rød, primær) + `#3D4F65` (dark slate, header) + `#2D3748` (mørk)
+- **Kontakt**: +45 21479746 / mk@impetu.dk
+- **Adresse**: Bromøllevej 21a, 8830 Tjele
+- **CVR**: 35030476
 
 ## Environment Variables
 
