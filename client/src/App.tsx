@@ -10,6 +10,7 @@ import MachineDetail from "@/pages/MachineDetail";
 import About from "@/pages/About";
 import Contact from "@/pages/Contact";
 import Checkout from "@/pages/Checkout";
+import OrderConfirmation from "@/pages/OrderConfirmation";
 
 function Router() {
   return (
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/om-os" component={About} />
       <Route path="/kontakt" component={Contact} />
       <Route path="/checkout" component={Checkout} />
+      <Route path="/ordre-bekraeftelse" component={OrderConfirmation} />
       <Route component={Home} />
     </Switch>
   );
