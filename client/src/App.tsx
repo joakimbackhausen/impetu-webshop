@@ -13,6 +13,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/shop/:kategori?" component={Machines} />
       <Route path="/maskiner/:kategori?" component={Machines} />
       <Route path="/maskine/:id" component={MachineDetail} />
       <Route path="/reservedele/:kategori?" component={SpareParts} />
