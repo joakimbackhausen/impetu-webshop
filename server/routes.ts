@@ -1,41 +1,47 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { fetchAllMachines, fetchMachineById, fetchCategories } from "./scraper";
+import { fetchAllProducts, fetchProductById, fetchCategories } from "./scraper";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  app.get('/api/machines', async (req, res) => {
+  // GET /api/products — all products, optional ?category= filter
+  app.get('/api/products', async (req, res) => {
     try {
-      const machines = await fetchAllMachines();
-      res.json(machines);
-    } catch (error) {
-      console.error('Error fetching machines:', error);
-      res.status(500).json({ error: 'Failed to fetch machines' });
-    }
-  });
-
-  app.get('/api/machines/:id', async (req, res) => {
-    try {
-      const machine = await fetchMachineById(parseInt(req.params.id, 10));
-      if (!machine) {
-        res.status(404).json({ error: 'Machine not found' });
-        return;
+      const products = await fetchAllProducts();
+      const category = req.query.category as string | undefined;
+      if (category) {
+        return res.json(products.filter(p => p.categorySlug === category));
       }
-      res.json(machine);
-    } catch (error) {
-      console.error('Error fetching machine:', error);
-      res.status(500).json({ error: 'Failed to fetch machine' });
+      res.json(products);
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      res.status(500).json({ error: 'Failed to fetch products' });
     }
   });
 
+  // GET /api/products/:id — single product
+  app.get('/api/products/:id', async (req, res) => {
+    try {
+      const product = await fetchProductById(req.params.id);
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+      res.json(product);
+    } catch (err) {
+      console.error('Error fetching product:', err);
+      res.status(500).json({ error: 'Failed to fetch product' });
+    }
+  });
+
+  // GET /api/categories — category list
   app.get('/api/categories', async (req, res) => {
     try {
       const categories = await fetchCategories();
       res.json(categories);
-    } catch (error) {
-      console.error('Error fetching categories:', error);
+    } catch (err) {
+      console.error('Error fetching categories:', err);
       res.status(500).json({ error: 'Failed to fetch categories' });
     }
   });
@@ -119,7 +125,7 @@ export async function registerRoutes(
   app.get('/sitemap.xml', async (req, res) => {
     try {
       const categories = await fetchCategories();
-      const baseUrl = 'https://www.iem.dk';
+      const baseUrl = 'https://impetu-webshop.dk';
       const today = new Date().toISOString().split('T')[0];
 
       let xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -131,7 +137,7 @@ export async function registerRoutes(
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>${baseUrl}/maskiner</loc>
+    <loc>${baseUrl}/shop</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -140,7 +146,7 @@ export async function registerRoutes(
       for (const cat of categories) {
         xml += `
   <url>
-    <loc>${baseUrl}/maskiner/${cat.slug}</loc>
+    <loc>${baseUrl}/shop/${cat.slug}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
