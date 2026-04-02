@@ -276,8 +276,12 @@ export default function Home() {
         <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <Reveal>
-              <div className="aspect-[4/3] rounded-xl overflow-hidden">
-                <img src="/images/hero.jpg" alt="Impetu ApS" className="w-full h-full object-cover" />
+              <div className="grid grid-cols-2 gap-3">
+                {products.slice(8, 12).map((p) => (
+                  <Link key={p.id} href={`/produkt/${p.id}`} className="group aspect-square rounded-xl overflow-hidden bg-gray-100">
+                    <img src={p.image} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                  </Link>
+                ))}
               </div>
             </Reveal>
             <Reveal delay={150}>
