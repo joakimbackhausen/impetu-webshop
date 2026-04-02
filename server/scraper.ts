@@ -92,9 +92,11 @@ function proxyUrl(url: string): string {
 }
 
 function makeHighResImage(thumbPath: string): string {
-  // Thumbnails use patterns like .w293.h293.backdrop.jpg
-  // Replace with larger dimensions for high-res
-  return thumbPath.replace(/\.w\d+\.h\d+\./, ".w800.h800.");
+  // Thumbnails use patterns like _thumbs/file.w293.h293.fill.jpg
+  // Convert to full-size by removing _thumbs/ and dimension suffixes
+  return thumbPath
+    .replace("/_thumbs/", "/")
+    .replace(/\.w\d+\.h\d+\.\w+\.jpg/, ".jpg");
 }
 
 // ── Category parsing ──
