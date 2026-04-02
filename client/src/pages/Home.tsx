@@ -78,16 +78,56 @@ export default function Home() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 4);
 
+  // Pick 6 diverse products (one from each category) for hero collage
+  const heroProducts = (() => {
+    const seen = new Set<string>();
+    const diverse: Product[] = [];
+    for (const p of products) {
+      if (!seen.has(p.categorySlug) && p.image) {
+        seen.add(p.categorySlug);
+        diverse.push(p);
+        if (diverse.length >= 6) break;
+      }
+    }
+    // Fill remaining slots if needed
+    if (diverse.length < 6) {
+      for (const p of products) {
+        if (!diverse.includes(p) && p.image) {
+          diverse.push(p);
+          if (diverse.length >= 6) break;
+        }
+      }
+    }
+    return diverse;
+  })();
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <Header />
 
       {/* ═══ HERO ═══ */}
-      <section className="relative">
-        <div className="relative min-h-[100vh] flex items-center justify-center overflow-hidden">
-          <img src="/images/hero.jpg" alt="" className="absolute inset-0 w-full h-full object-cover scale-[1.01]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/15" />
+      <section className="relative overflow-hidden">
+        <div className="relative min-h-[100vh] flex items-center justify-center">
+          {/* Background: 6-product collage grid */}
+          <div className="absolute inset-0 grid grid-cols-3 grid-rows-2">
+            {heroProducts.map((p) => (
+              <div key={p.id} className="relative overflow-hidden">
+                <img
+                  src={p.image}
+                  alt=""
+                  className="w-full h-full object-cover scale-[1.02]"
+                  loading="eager"
+                />
+              </div>
+            ))}
+            {/* Fallback while loading */}
+            {heroProducts.length === 0 && <div className="col-span-3 row-span-2 bg-gray-800" />}
+          </div>
 
+          {/* Dark overlay for readability */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30" />
+
+          {/* Hero text content */}
           <div className="relative z-10 text-center max-w-4xl mx-auto px-6 pt-[100px] pb-32">
             <p className="text-[#E30613] text-[14px] font-medium tracking-[0.25em] uppercase mb-6 animate-fade-in">
               Impetu ApS — Tjele

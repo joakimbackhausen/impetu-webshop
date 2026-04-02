@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Menu, X, Search, ShoppingBag } from 'lucide-react';
+import { Menu, X, Search, ShoppingBag, Phone, Mail, MapPin } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import CartDrawer from './CartDrawer';
 
@@ -35,31 +35,37 @@ export default function Header() {
 
   return (
     <div ref={wrapperRef} className="fixed top-0 left-0 right-0 z-50">
-      <header className="bg-[#3D4F65] h-[72px]">
-        <div className="px-4 sm:px-6 xl:px-10 h-full">
+      {/* Top info bar — desktop only */}
+      <div className="hidden lg:block bg-white border-b border-gray-100">
+        <div className="max-w-[1260px] mx-auto px-5 sm:px-6 xl:px-10 h-11 flex items-center justify-between text-[13px] text-gray-500">
+          <div className="flex items-center gap-6">
+            <a href="tel:+4521479746" className="flex items-center gap-1.5 hover:text-[#E30613] transition-colors">
+              <Phone className="w-3.5 h-3.5" />
+              <span>+45 21 47 97 46</span>
+            </a>
+            <a href="mailto:mk@impetu.dk" className="flex items-center gap-1.5 hover:text-[#E30613] transition-colors">
+              <Mail className="w-3.5 h-3.5" />
+              <span>mk@impetu.dk</span>
+            </a>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5" />
+            <span>Bromøllevej 21a, 8830 Tjele</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main header */}
+      <header className="bg-white h-[80px] border-b border-gray-100">
+        <div className="max-w-[1260px] mx-auto px-5 sm:px-6 xl:px-10 h-full">
           <div className="flex items-center justify-between h-full">
             {/* Logo */}
             <Link href="/" className="flex items-center shrink-0">
               <img
-                src="/images/impetu-logo.png"
+                src="/images/impetu-logo.jpg"
                 alt="Impetu"
-                className="h-10 w-auto"
-                onError={(e) => {
-                  // Text fallback if image not found
-                  const target = e.currentTarget;
-                  target.style.display = 'none';
-                  const fallback = target.nextElementSibling as HTMLElement;
-                  if (fallback) fallback.style.display = 'flex';
-                }}
+                className="h-14 w-auto"
               />
-              <span
-                className="hidden items-center justify-center px-3 py-1.5 border-2 border-[#E30613] rounded"
-                style={{ display: 'none' }}
-              >
-                <span className="text-[#E30613] font-bold italic text-xl tracking-tight">
-                  impetu
-                </span>
-              </span>
             </Link>
 
             {/* Desktop navigation */}
@@ -68,10 +74,10 @@ export default function Header() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`text-[14px] font-medium tracking-wide transition-colors ${
-                    location === link.href
-                      ? 'text-white bg-white/10 rounded-lg px-3 py-1.5'
-                      : 'text-white/80 hover:text-white px-3 py-1.5'
+                  className={`text-[14px] font-medium tracking-wide transition-colors rounded-lg px-3 py-1.5 ${
+                    location === link.href || location.startsWith(link.href + '/')
+                      ? 'text-[#E30613] bg-red-50'
+                      : 'text-[#1a1a1a] hover:text-[#E30613]'
                   }`}
                 >
                   {link.label}
@@ -80,15 +86,15 @@ export default function Header() {
             </nav>
 
             {/* Right icons */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-5">
               {/* Search */}
-              <button className="text-white/80 hover:text-white transition-opacity">
+              <button className="text-gray-400 hover:text-[#E30613] transition-colors">
                 <Search className="w-5 h-5" />
               </button>
 
               {/* Cart */}
               <button
-                className="relative text-white/80 hover:text-white transition-opacity"
+                className="relative text-gray-400 hover:text-[#E30613] transition-colors"
                 onClick={() => setIsOpen(true)}
               >
                 <ShoppingBag className="w-5 h-5" />
@@ -101,7 +107,7 @@ export default function Header() {
 
               {/* Mobile hamburger */}
               <button
-                className="lg:hidden text-white p-1"
+                className="lg:hidden text-[#1a1a1a] p-1"
                 onClick={() => setMobileOpen(!mobileOpen)}
               >
                 {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -112,7 +118,7 @@ export default function Header() {
 
         {/* Mobile dropdown */}
         {mobileOpen && (
-          <div className="lg:hidden bg-[#3D4F65] border-t border-white/10 shadow-lg">
+          <div className="lg:hidden bg-white border-t border-gray-100 shadow-lg">
             <nav className="px-5 py-4 space-y-1">
               {navLinks.map((link) => (
                 <Link
@@ -120,8 +126,8 @@ export default function Header() {
                   href={link.href}
                   className={`block px-4 py-3 text-[16px] rounded-lg transition-colors ${
                     location === link.href
-                      ? 'text-white bg-white/10'
-                      : 'text-white/80 hover:text-white hover:bg-white/5'
+                      ? 'text-[#E30613] bg-red-50'
+                      : 'text-[#1a1a1a] hover:text-[#E30613] hover:bg-gray-50'
                   }`}
                   onClick={() => setMobileOpen(false)}
                 >
@@ -129,6 +135,14 @@ export default function Header() {
                 </Link>
               ))}
             </nav>
+            <div className="px-5 pb-4 pt-2 border-t border-gray-100 space-y-2 text-[14px] text-gray-500">
+              <a href="tel:+4521479746" className="flex items-center gap-2 hover:text-[#E30613]">
+                <Phone className="w-4 h-4" /> +45 21 47 97 46
+              </a>
+              <a href="mailto:mk@impetu.dk" className="flex items-center gap-2 hover:text-[#E30613]">
+                <Mail className="w-4 h-4" /> mk@impetu.dk
+              </a>
+            </div>
           </div>
         )}
       </header>
