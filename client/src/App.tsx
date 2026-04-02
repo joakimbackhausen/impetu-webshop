@@ -9,6 +9,7 @@ import Machines from "@/pages/Machines";
 import MachineDetail from "@/pages/MachineDetail";
 import About from "@/pages/About";
 import Contact from "@/pages/Contact";
+import Checkout from "@/pages/Checkout";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/produkt/:id" component={MachineDetail} />
       <Route path="/om-os" component={About} />
       <Route path="/kontakt" component={Contact} />
+      <Route path="/checkout" component={Checkout} />
       <Route component={Home} />
     </Switch>
   );
