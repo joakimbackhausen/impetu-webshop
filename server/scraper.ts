@@ -245,22 +245,19 @@ async function refreshCache(): Promise<void> {
     const rawCategories = parseCategoriesFromHTML(homepageHtml);
     console.log(`[scraper] Found ${rawCategories.length} categories in nav`);
 
-    // Identify leaf categories (no children) — only those have products
-    const parentIds = new Set(
-      rawCategories.filter((c) => c.parentId !== null).map((c) => c.parentId!),
-    );
-    const leafCategories = rawCategories.filter((c) => !parentIds.has(c.id));
-    console.log(
-      `[scraper] ${leafCategories.length} leaf categories to scrape`,
-    );
-
-    // Fetch products from all leaf categories in parallel batches
+    // Fetch products from ALL categories (parents can have products too)
+    // Then deduplicate by product ID
     const allProducts: Product[] = [];
+    const seenProductIds = new Set<string>();
     const categoryProductCounts = new Map<number, number>();
     const BATCH_SIZE = 5;
 
-    for (let i = 0; i < leafCategories.length; i += BATCH_SIZE) {
-      const batch = leafCategories.slice(i, i + BATCH_SIZE);
+    console.log(
+      `[scraper] ${rawCategories.length} categories to scrape`,
+    );
+
+    for (let i = 0; i < rawCategories.length; i += BATCH_SIZE) {
+      const batch = rawCategories.slice(i, i + BATCH_SIZE);
       const results = await Promise.all(
         batch.map(async (cat) => {
           const products = await fetchProductsForCategory(cat.id);
@@ -269,20 +266,27 @@ async function refreshCache(): Promise<void> {
       );
 
       for (const { cat, products } of results) {
-        categoryProductCounts.set(cat.id, products.length);
+        let newCount = 0;
         for (const p of products) {
-          allProducts.push(
-            shopProductToProduct(p, cat.name, cat.slug),
-          );
+          const product = shopProductToProduct(p, cat.name, cat.slug);
+          if (!seenProductIds.has(product.id)) {
+            seenProductIds.add(product.id);
+            allProducts.push(product);
+            newCount++;
+          }
         }
+        categoryProductCounts.set(cat.id, products.length);
       }
     }
 
     // Build category list with product counts and images
+    const catParentIds = new Set(
+      rawCategories.filter((c) => c.parentId !== null).map((c) => c.parentId!),
+    );
     const categories: Category[] = rawCategories.map((cat) => {
       // Count: for parent categories, sum children; for leaf, use direct count
       let count = categoryProductCounts.get(cat.id) || 0;
-      if (parentIds.has(cat.id)) {
+      if (catParentIds.has(cat.id)) {
         count = rawCategories
           .filter((c) => c.parentId === cat.id)
           .reduce((sum, c) => sum + (categoryProductCounts.get(c.id) || 0), 0);
@@ -309,7 +313,7 @@ async function refreshCache(): Promise<void> {
     cachedCategories = categories;
     cacheTimestamp = Date.now();
     console.log(
-      `[scraper] Cache ready: ${allProducts.length} products across ${leafCategories.length} categories`,
+      `[scraper] Cache ready: ${allProducts.length} unique products across ${rawCategories.length} categories`,
     );
   } catch (err) {
     console.error("[scraper] Refresh failed:", err);
