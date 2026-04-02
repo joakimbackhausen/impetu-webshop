@@ -86,6 +86,11 @@ function resolveImageUrl(path: string): string {
   return `${IMAGE_CDN}${path}`;
 }
 
+function proxyUrl(url: string): string {
+  if (!url) return "";
+  return `/api/image-proxy?url=${encodeURIComponent(url)}`;
+}
+
 function makeHighResImage(thumbPath: string): string {
   // Thumbnails use patterns like .w293.h293.backdrop.jpg
   // Replace with larger dimensions for high-res
@@ -196,7 +201,7 @@ function shopProductToProduct(
     p.Prices?.[0]?.PriceMinWithoutVat ?? p.Prices?.[0]?.PriceMin ?? 0;
 
   const images = (p.Images || []).map((img) =>
-    resolveImageUrl(makeHighResImage(img)),
+    proxyUrl(resolveImageUrl(makeHighResImage(img))),
   );
   const mainImage = images[0] || "";
 

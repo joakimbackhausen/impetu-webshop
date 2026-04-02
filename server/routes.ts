@@ -121,6 +121,25 @@ export async function registerRoutes(
     }
   });
 
+  // Image proxy to avoid CORS issues with external CDN
+  app.get("/api/image-proxy", async (req, res) => {
+    const url = req.query.url as string;
+    if (!url || !url.startsWith("https://shop86014.sfstatic.io/")) {
+      return res.status(400).json({ error: "Invalid image URL" });
+    }
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return res.status(response.status).send("Image not found");
+      const contentType = response.headers.get("content-type") || "image/jpeg";
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      const buffer = Buffer.from(await response.arrayBuffer());
+      res.send(buffer);
+    } catch {
+      res.status(500).send("Failed to fetch image");
+    }
+  });
+
   // SEO: Dynamic sitemap with all category pages
   app.get('/sitemap.xml', async (req, res) => {
     try {
