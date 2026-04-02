@@ -109,13 +109,13 @@ export default function Home() {
       <section className="relative overflow-hidden">
         <div className="relative min-h-[100vh] flex items-center justify-center">
           {/* Background: 6-product collage grid */}
-          <div className="absolute inset-0 grid grid-cols-3 grid-rows-2">
+          <div className="absolute inset-[-2px] grid grid-cols-3 grid-rows-2" style={{ gap: 0 }}>
             {heroProducts.map((p) => (
-              <div key={p.id} className="relative overflow-hidden">
+              <div key={p.id} className="overflow-hidden">
                 <img
                   src={p.image}
                   alt=""
-                  className="w-full h-full object-cover scale-[1.02]"
+                  className="w-full h-full object-cover"
                   loading="eager"
                 />
               </div>
